@@ -130,6 +130,22 @@ jobs:
         run: |
           godot --headless --import || godot --headless --editor --quit
 
+      - name: Balance regression gate (run_sim.sh)
+        working-directory: code
+        run: |
+          set -e
+          export GODOT="$(command -v godot)"
+          echo "GODOT=$GODOT"
+          echo "--- running tests/run_sim.sh ---"
+          if bash tests/run_sim.sh > /tmp/sim.log 2>&1; then
+            cat /tmp/sim.log
+            echo "SIM_GATE=pass"
+          else
+            cat /tmp/sim.log
+            echo "SIM_GATE=fail"
+            exit 1
+          fi
+
       - name: Export Windows Desktop (debug)
         working-directory: code
         run: |
