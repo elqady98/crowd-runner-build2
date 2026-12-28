@@ -146,6 +146,35 @@ jobs:
             exit 1
           fi
 
+      - name: Perf mode smoke gate (--perf)
+        working-directory: code
+        run: |
+          set -e
+          # Only enforces once the game implements --perf; until then it skips,
+          # so it cannot block builds that predate the flag.
+          if ! grep -rqs --include='*.gd' -- '--perf' .; then
+            echo "PERF_GATE=skipped (the game does not implement --perf yet)"
+            exit 0
+          fi
+          echo "PERF_GATE=enabled (--perf found in the project)"
+          rm -f logs/perf-*.md 2>/dev/null || true
+          set +e
+          timeout 15 godot --headless --path . -- --perf > /tmp/perf.out 2>&1
+          rc=$?
+          set -e
+          echo "perf run exit=$rc (124 = killed by timeout, expected)"
+          echo "--- perf stdout (last 25 lines) ---"
+          tail -25 /tmp/perf.out || true
+          echo "--- lines mentioning fps ---"
+          grep -i 'fps' /tmp/perf.out | head -5 || true
+          n="$(grep -ci 'fps' /tmp/perf.out || true)"
+          echo "fps_lines=$n"
+          echo "--- perf log files ---"
+          ls -l logs/perf-*.md 2>/dev/null || echo "no perf log file"
+          test "$n" -ge 2
+          test -s "$(ls logs/perf-*.md | head -1)"
+          echo "PERF_GATE=pass"
+
       - name: Export Windows Desktop (debug)
         working-directory: code
         run: |
