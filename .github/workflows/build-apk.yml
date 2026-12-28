@@ -169,13 +169,17 @@ jobs:
             -H "X-GitHub-Api-Version: 2022-11-28" \
             -d "{\"tag_name\":\"$TAG\",\"name\":\"Windows $TAG\",\"body\":\"debug Windows build from run ${GITHUB_RUN_NUMBER}\"}" \
             "$API/releases" -o /tmp/rel.json
-          head -c 300 /tmp/rel.json; echo
-          UP="$(grep -o '"upload_url":"[^"]*"' /tmp/rel.json | head -1 | sed 's/.*"upload_url":"//; s/".*//; s/{.*//')"
+          cat /tmp/rel.json; echo
+          UP="$(sed -n 's/.*"upload_url":[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/rel.json | head -1)"
+          UP="$(printf '%s' "$UP" | cut -d'{' -f1)"
           test -n "$UP"
+          echo "upload_url=$UP"
           curl -sS -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Content-Type: application/octet-stream" \
             --data-binary @"$PWD/build/crowd-runner-windows.zip" \
             "$UP?name=crowd-runner-windows.zip" -o /tmp/up.json
-          head -c 300 /tmp/up.json; echo
-          grep -o '"browser_download_url":"[^"]*"' /tmp/up.json | head -1
+          cat /tmp/up.json; echo
+          DL="$(sed -n 's/.*"browser_download_url":[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/up.json | head -1)"
+          echo "DOWNLOAD_URL=$DL"
+          test -n "$DL"
